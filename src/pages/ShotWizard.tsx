@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useStopwatch } from '../hooks/useStopwatch';
 import CoffeeModal from '../components/CoffeeModal';
 import TimerBar from '../components/TimerBar';
+import { formatBrewRatio } from '../lib/calc';
 import type { Coffee, ShotFormData, Shot, CoffeeFormData } from '../types';
 
 interface Props {
@@ -77,9 +78,7 @@ export default function ShotWizard({ coffees, onSave, onAddCoffee, onCancel, las
     }
   }, [stopwatch.isRunning, stopwatch.elapsed]);
 
-  const brewRatio = form.yield_grams && form.dose
-    ? (form.yield_grams / form.dose).toFixed(2)
-    : '–';
+  const brewRatio = formatBrewRatio(form.yield_grams, form.dose);
 
   const canNext = (s: number) => {
     if (s === 1) return !!form.coffee_id;

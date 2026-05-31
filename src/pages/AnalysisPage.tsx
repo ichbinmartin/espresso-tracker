@@ -4,6 +4,11 @@ import {
   ResponsiveContainer, Line, ComposedChart,
 } from 'recharts';
 import type { Shot, Coffee } from '../types';
+import {
+  computeAnalysisData,
+  computeTrendline,
+  type AnalysisDataPoint,
+} from '../lib/analysis';
 
 interface Props {
   shots: Shot[];
@@ -11,56 +16,19 @@ interface Props {
   onNewShot: () => void;
 }
 
-interface DataPoint {
-  coffeeAge: number;
-  extractionValue: number;
-  shot: Shot;
-}
+type DataPoint = AnalysisDataPoint;
 
 export default function AnalysisPage({ shots, coffees, onNewShot }: Props) {
   const [filterCoffeeId, setFilterCoffeeId] = useState<string>('');
   const [selectedPoint, setSelectedPoint] = useState<DataPoint | null>(null);
 
-  const data = useMemo(() => {
-    const filtered = filterCoffeeId
-      ? shots.filter(s => s.coffee_id === filterCoffeeId)
-      : shots;
-
-    return filtered
-      .map(shot => {
-        const coffee = shot.coffee || coffees.find(c => c.id === shot.coffee_id);
-        if (!coffee) return null;
-
-        const shotDate = new Date(shot.timestamp);
-        const roastDate = new Date(coffee.roast_date);
-        const coffeeAge = Math.floor((shotDate.getTime() - roastDate.getTime()) / (1000 * 60 * 60 * 24));
-        const extractionValue = Math.round((shot.duration / shot.yield_grams) * 100) / 100;
-
-        return { coffeeAge, extractionValue, shot } as DataPoint;
-      })
-      .filter((d): d is DataPoint => d !== null && d.coffeeAge >= 0);
-  }, [shots, coffees, filterCoffeeId]);
+  const data = useMemo(
+    () => computeAnalysisData(shots, coffees, filterCoffeeId),
+    [shots, coffees, filterCoffeeId]
+  );
 
   // Trendline using linear regression
-  const trendData = useMemo(() => {
-    if (data.length < 2) return [];
-    const n = data.length;
-    const sumX = data.reduce((s, d) => s + d.coffeeAge, 0);
-    const sumY = data.reduce((s, d) => s + d.extractionValue, 0);
-    const sumXY = data.reduce((s, d) => s + d.coffeeAge * d.extractionValue, 0);
-    const sumX2 = data.reduce((s, d) => s + d.coffeeAge * d.coffeeAge, 0);
-
-    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
-    const intercept = (sumY - slope * sumX) / n;
-
-    const minX = Math.min(...data.map(d => d.coffeeAge));
-    const maxX = Math.max(...data.map(d => d.coffeeAge));
-
-    return [
-      { coffeeAge: minX, trend: Math.round((slope * minX + intercept) * 100) / 100 },
-      { coffeeAge: maxX, trend: Math.round((slope * maxX + intercept) * 100) / 100 },
-    ];
-  }, [data]);
+  const trendData = useMemo(() => computeTrendline(data), [data]);
 
   if (shots.length === 0) {
     return (

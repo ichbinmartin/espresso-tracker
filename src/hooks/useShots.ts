@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { addPendingOperation, cacheData, getCachedData, isOnline } from '../lib/offline';
+import { computeBrewRatio } from '../lib/calc';
 import type { Shot, ShotFormData } from '../types';
 
 export function useShots(userId: string | undefined) {
@@ -37,9 +38,7 @@ export function useShots(userId: string | undefined) {
   const addShot = useCallback(async (form: ShotFormData): Promise<Shot> => {
     if (!userId) throw new Error('Nicht eingeloggt');
 
-    const brewRatio = form.yield_grams && form.dose
-      ? Math.round((form.yield_grams / form.dose) * 100) / 100
-      : 0;
+    const brewRatio = computeBrewRatio(form.yield_grams, form.dose);
 
     const newShot = {
       id: crypto.randomUUID(),
@@ -75,9 +74,7 @@ export function useShots(userId: string | undefined) {
   const updateShot = useCallback(async (id: string, form: ShotFormData) => {
     if (!userId) throw new Error('Nicht eingeloggt');
 
-    const brewRatio = form.yield_grams && form.dose
-      ? Math.round((form.yield_grams / form.dose) * 100) / 100
-      : 0;
+    const brewRatio = computeBrewRatio(form.yield_grams, form.dose);
 
     const updates = {
       coffee_id: form.coffee_id,

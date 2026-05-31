@@ -2,6 +2,44 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Testing / Regression Suite
+
+The project uses [Vitest](https://vitest.dev/) with
+[React Testing Library](https://testing-library.com/docs/react-testing-library/intro/)
+and a `jsdom` environment as a regression-test safety net for future changes.
+
+```bash
+npm test            # watch mode (re-runs on change)
+npm run test:run    # single run – used by CI
+npm run test:coverage   # single run with a coverage report (./coverage)
+```
+
+### What is covered
+
+- **`src/lib/calc.ts`** – brew-ratio calculation and formatting.
+- **`src/lib/analysis.ts`** – extraction-value / coffee-age data points and the
+  least-squares trendline used by the analysis chart.
+- **`src/lib/offline.ts`** – the offline pending-operation queue, local cache and
+  the sync routine (online/offline behaviour, ordering and failure retention).
+- **Hooks** – `useStopwatch`, `useAuth`, `useCoffees`, `useShots`
+  (online/offline paths, optimistic updates, error handling).
+- **Components & pages** – `TimerBar`, `CoffeeModal`, `AuthPage`, `ShotList`,
+  `ShotDetail`, `CoffeesPage`, the multi-step `ShotWizard`, `AnalysisPage`, and an
+  `App` smoke test.
+
+### How it works
+
+- Tests live next to the code they cover as `*.test.ts(x)`.
+- Supabase is replaced by a chainable manual mock
+  (`src/lib/__mocks__/supabase.ts`) where tests stage query results with
+  `queueResult(...)`; `idb-keyval` uses an in-memory mock (`__mocks__/idb-keyval.ts`).
+- Shared fixtures for `Coffee` / `Shot` objects live in `src/test/fixtures.ts`.
+- Tooling: `vitest.config.ts` (jsdom + setup) and `src/test/setup.ts`
+  (jest-dom matchers, automatic cleanup).
+
+Every push to `main` / `claude/**` and every pull request runs the suite and a
+production build via [`.github/workflows/test.yml`](./.github/workflows/test.yml).
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
